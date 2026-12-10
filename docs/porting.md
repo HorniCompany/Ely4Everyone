@@ -59,8 +59,11 @@ Rules that keep it readable:
 | 26.2 | `Minecraft.setScreen` moved to `Minecraft.gui.setScreen`; authlib 9 (Friends/Presence services) | `//? if >=26.2` |
 | 26.3 | `Util.OS.openUri` removed | `BrowserOpener` |
 | 26.3 | authlib 10: `com.mojang.authlib.yggdrasil` removed. The session service is `services.MinecraftServicesSessionService`, same `getPackedTextures`/`unpackTextures`. `Environment` only has a discovery URL | `YggdrasilMinecraftSessionServiceMixin` import alias; research mixins off |
+| 26.4 | `extractRenderState`/`extractContents` lost `mouseX, mouseY, partialTick` (now `GuiGraphicsExtractor.mouseX()` etc.); `AbstractWidget.visible` is protected (`setVisible`); `isHoveredOrFocused` removed | `//? if >=26.4`, `setVisible` in `ui/GuiCompat.kt`, `isHovered() \|\| isFocused()` |
+| 26.4 | `DynamicTexture` removed: `TextureResources.from2dImage` + `TextureManager.registerProvider(id, ExternalTextureProvider(...))`, freed with `release(id)`. GUI blits take a `GuiPipeline` (`GuiPipeline.TEXTURED`), `RenderPipelines` moved to `renderer.pipeline` | `ui/ImageTexture.kt`, `ElyIconButton` |
+| 26.4 | authlib 13 (friends signaling added); every class the mod uses has the same API as authlib 10. Loom 1.19.4 fails on its libraries (`"3-mojang"`), 1.19.7 works | root `build.gradle.kts` |
 
-Mixin targets checked so far (all present with the same signatures on 1.21.11, 26.1.2, 26.2, 26.3):
+Mixin targets checked so far (all present with the same signatures on 1.21.11, 26.1.2, 26.2, 26.3, 26.4):
 `Minecraft.getUser/getGameProfile/getProfileKeyPairManager` + field `user` (final, the accessor is
 `@Mutable`), `ClientHandshakePacketListenerImpl.authenticateServer(String)`, `SkinManager.get(GameProfile)`
 and `registerTextures(UUID, MinecraftProfileTextures)`, `ProfileKeyPairManager.EMPTY_KEY_MANAGER`, and the
@@ -92,7 +95,8 @@ session service's `getPackedTextures/unpackTextures`.
 - **Game tests** (`mod/src/gametest/.../ElyClientGameTest.kt`, Fabric client game tests) start the real
   game on every node in CI (job `game-tests`, xvfb, Mesa software OpenGL): title screen button, the Ely
   screen in English and Russian, Ely.by skins by nick through `SkinManager.get`, odd nicks without a
-  crash, a superflat singleplayer world and a dedicated server with mannequins. Screenshots are the
+  crash, the skin preview's in-memory texture (`ImageTexture`), a superflat singleplayer world and a
+  dedicated server with mannequins (on a free port: 25565 may be taken on a dev PC). Screenshots are the
   `game-test-screenshots-<minecraft>` artifacts of each run. Locally: `./gradlew :mod:<minecraft>:runClientGameTest`
   (opens a game window, mind the shared PC). Lessons from setting it up: client and integrated server
   tick in lockstep, so slow frames stall world loading: superflat worlds and no menu blur (the blurred

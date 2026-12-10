@@ -24,6 +24,7 @@ body:
       label: На какой версии играешь? / Which version do you play?
       multiple: true
       options:
+        - "26.4"
         - "26.3"
         - "26.2"
         - "26.1.2"

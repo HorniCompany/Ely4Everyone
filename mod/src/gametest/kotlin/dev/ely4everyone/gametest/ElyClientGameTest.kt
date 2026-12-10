@@ -1,8 +1,11 @@
 package dev.ely4everyone.gametest
 
 import com.mojang.authlib.GameProfile
+import com.mojang.blaze3d.platform.NativeImage
 import dev.ely4everyone.mod.ui.ElyAuthScreen
 import dev.ely4everyone.mod.ui.ElyIconButton
+import dev.ely4everyone.mod.ui.ImageTexture
+import java.net.ServerSocket
 import java.util.Optional
 import java.util.Properties
 import java.util.UUID
@@ -12,7 +15,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.locale.Language
+import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.player.PlayerSkin
 import net.minecraft.world.level.levelgen.presets.WorldPresets
 
@@ -37,6 +42,7 @@ class ElyClientGameTest : FabricClientGameTest {
         titleScreenHasElyButton(context)
         elyScreenOpens(context, "ely-screen-en")
         skinsByNick(context)
+        imageTexture(context)
         singleplayer(context)
         dedicatedServer(context)
         russian(context)
@@ -72,6 +78,22 @@ class ElyClientGameTest : FabricClientGameTest {
         for (name in listOf("Bad Name", "§cAdmin", "a/b")) {
             val skin = skinOf(context, name)
             check(skin.map { !isDownloaded(it) }.orElse(true)) { "'$name' must not get a downloaded skin" }
+        }
+    }
+
+    /**
+     * The skin preview of the Ely screen is an image from memory registered as a texture. Its API
+     * changed completely in 26.4 (DynamicTexture removed), and the preview needs a login, so it is
+     * checked here directly.
+     */
+    private fun imageTexture(context: ClientGameTestContext) {
+        context.runOnClient<RuntimeException> { mc ->
+            val id = Identifier.fromNamespaceAndPath("ely4everyone", "gametest/image_texture")
+            val image = NativeImage(64, 64, true).apply { fillRect(0, 0, 64, 64, 0xFF3BA55C.toInt()) }
+            val missing = mc.textureManager.getTexture(MissingTextureAtlasSprite.getLocation())
+            ImageTexture.register(mc, id, image).use {
+                check(mc.textureManager.getTexture(id) !== missing) { "the image texture is not registered" }
+            }
         }
     }
 
@@ -116,6 +138,8 @@ class ElyClientGameTest : FabricClientGameTest {
             setProperty("generate-structures", "false")
             setProperty("view-distance", "3")
             setProperty("simulation-distance", "5")
+            // Not 25565: on a dev PC that port may be taken by a real server or a port proxy.
+            setProperty("server-port", ServerSocket(0).use { it.localPort }.toString())
         }
         context.worldBuilder().createServer(properties).use { server ->
             server.connect().use {

@@ -1,7 +1,7 @@
 plugins {
     kotlin("jvm") version "2.3.10" apply false
-    id("net.fabricmc.fabric-loom-remap") version "1.19.4" apply false
-    id("net.fabricmc.fabric-loom") version "1.19.4" apply false
+    id("net.fabricmc.fabric-loom-remap") version "1.19.7" apply false
+    id("net.fabricmc.fabric-loom") version "1.19.7" apply false
 }
 
 group = "dev.ely4everyone"

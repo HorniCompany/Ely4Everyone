@@ -6,6 +6,9 @@ import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.input.InputWithModifiers
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline
+*///?} else
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -33,7 +36,9 @@ class ElyIconButton(
         setTooltip(Tooltip.create(TokenHealthMonitor.tooltipText()))
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*override fun extractContents(context: ElyGraphics) {
+    *///?} else if >=26.1 {
     /*override fun extractContents(context: ElyGraphics, mouseX: Int, mouseY: Int, delta: Float) {
     *///?} else
     override fun renderContents(context: ElyGraphics, mouseX: Int, mouseY: Int, delta: Float) {
@@ -45,6 +50,9 @@ class ElyIconButton(
 
         // Icon texture
         context.blit(
+            //? if >=26.4 {
+            /*GuiPipeline.TEXTURED,
+            *///?} else
             RenderPipelines.GUI_TEXTURED,
             ICON_TEXTURE,
             drawX,
@@ -63,7 +71,7 @@ class ElyIconButton(
             TokenHealth.HEALTHY -> COLOR_HEALTHY
             TokenHealth.EXPIRING_SOON -> pulsingColor(COLOR_EXPIRING_DIM, COLOR_EXPIRING_BRIGHT)
             TokenHealth.EXPIRED -> COLOR_EXPIRED
-            TokenHealth.NOT_AUTHENTICATED -> if (isHoveredOrFocused) COLOR_BORDER_HOVER else return
+            TokenHealth.NOT_AUTHENTICATED -> if (isHovered() || isFocused()) COLOR_BORDER_HOVER else return
         }
 
         drawBorder(context, drawX, drawY, borderColor)

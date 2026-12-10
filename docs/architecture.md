@@ -62,8 +62,8 @@ back to the vanilla skin instead of crashing (`skin/ElySkinResolver.kt`). Tests:
 `EnvironmentMixin` and `YggdrasilResearchTraceMixin` (config `ely4everyone.research26.mixins.json`)
 redirect or trace authlib endpoints. They are not part of the product and only apply with
 `-Dely4everyone.research26.trace=true` or `-Dely4everyone.research26.redirectSessionHost=true`
-(`research26/Research26MixinPlugin.kt`). Minecraft 26.3 removed their targets, so that version
-builds without them.
+(`research26/Research26MixinPlugin.kt`). Minecraft 26.3 removed their targets, so 26.3 and newer
+build without them.
 
 ## Deliberately not done
 

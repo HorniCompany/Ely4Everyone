@@ -19,7 +19,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.PlayerSkinWidget
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.core.ClientAsset
 import net.minecraft.network.chat.Component
@@ -60,8 +59,7 @@ class ElyAuthScreen(
     // ── Skin preview ──
     private var previewSourceKey: String? = null
     private var previewFuture: CompletableFuture<NativeImage?>? = null
-    private var previewTexture: DynamicTexture? = null
-    private var previewTextureId: Identifier? = null
+    private var previewTexture: ImageTexture? = null
 
     // ── Layout constants ──
     private val panelWidth = 280
@@ -213,7 +211,9 @@ class ElyAuthScreen(
 //  RENDER
 // ══════════════════════════════════════════
 
-//? if >=26.1 {
+//? if >=26.4 {
+/*override fun extractRenderState(context: ElyGraphics) {
+*///?} else if >=26.1 {
 /*override fun extractRenderState(context: ElyGraphics, mouseX: Int, mouseY: Int, delta: Float) {
 *///?} else
 override fun render(context: ElyGraphics, mouseX: Int, mouseY: Int, delta: Float) {
@@ -256,7 +256,9 @@ override fun render(context: ElyGraphics, mouseX: Int, mouseY: Int, delta: Float
         Mode.ERROR -> renderError(context, panelTop)
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*super.extractRenderState(context)
+    *///?} else if >=26.1 {
     /*super.extractRenderState(context, mouseX, mouseY, delta)
     *///?} else
     super.render(context, mouseX, mouseY, delta)
@@ -321,7 +323,7 @@ private fun renderSuccess(context: ElyGraphics, panelTop: Int) {
         // Make the widget much larger so it doesn't clip, but visually centered over the tech panel
         // Make the widget large enough to not clip its head, but place it properly
         // Make the widget perfectly fitting the tech panel boundaries, fully centered
-        skinWidget.visible = true
+        skinWidget.setVisible(true)
         skinWidget.setX(skinLeft - 10)
         skinWidget.setY(skinTop + 5)
         skinWidget.setSize(140, 140)
@@ -349,7 +351,7 @@ private fun renderSuccess(context: ElyGraphics, panelTop: Int) {
     }
     context.text(font, statusText, infoLeft, infoY + 46, statusColor)
 
-    refreshSessionButton.visible = health == TokenHealth.EXPIRING_SOON
+    refreshSessionButton.setVisible(health == TokenHealth.EXPIRING_SOON)
 }
 
 private fun renderError(context: ElyGraphics, panelTop: Int) {
@@ -373,23 +375,23 @@ private fun renderError(context: ElyGraphics, panelTop: Int) {
         val isError = mode == Mode.ERROR
 
         // LOGIN
-        loginButton.visible = isLogin
+        loginButton.setVisible(isLogin)
 
         // POLLING
-        cancelButton.visible = isPolling
+        cancelButton.setVisible(isPolling)
 
         // SUCCESS
-        logoutButton.visible = isSuccess
-        doneButton.visible = isSuccess
-        skinWidget.visible = isSuccess
+        logoutButton.setVisible(isSuccess)
+        doneButton.setVisible(isSuccess)
+        skinWidget.setVisible(isSuccess)
         // refreshSessionButton visibility is controlled in renderSuccess based on health
-        refreshSessionButton.visible = false
+        refreshSessionButton.setVisible(false)
 
         // ERROR
-        retryButton.visible = isError
+        retryButton.setVisible(isError)
 
         // Close button: hide on SUCCESS (use "Готово" instead)
-        closeButton.visible = !isSuccess
+        closeButton.setVisible(!isSuccess)
     }
 
     private fun resolveMode(session: ClientSessionState, authState: AuthFlowState): Mode {
@@ -410,7 +412,7 @@ private fun renderError(context: ElyGraphics, panelTop: Int) {
 
     private fun currentSkinTextures(): PlayerSkin {
         val session = ClientSessionStore.load()
-        val textureId = previewTextureId
+        val textureId = previewTexture?.id
         if (textureId != null) {
             return PlayerSkin.insecure(
                 object : ClientAsset.Texture {
@@ -431,7 +433,7 @@ private fun renderError(context: ElyGraphics, panelTop: Int) {
 
     private fun ensurePreviewRequested(session: ClientSessionState) {
         val texturesValue = session.elyTexturesValue ?: return
-        if (texturesValue == previewSourceKey || previewFuture != null || previewTextureId != null) return
+        if (texturesValue == previewSourceKey || previewFuture != null || previewTexture != null) return
 
         previewSourceKey = texturesValue
         val skinUrl = extractSkinUrl(texturesValue) ?: return
@@ -498,12 +500,9 @@ private fun renderError(context: ElyGraphics, panelTop: Int) {
         if (!future.isDone) return
         previewFuture = null
         val image = runCatching { future.get() }.getOrNull() ?: return
-        val texture = DynamicTexture({ "ely-auth-preview" }, image)
-        val textureId = Identifier.fromNamespaceAndPath("ely4everyone", "preview/auth_skin")
-        minecraft?.textureManager?.register(textureId, texture)
+        val minecraft = minecraft ?: return image.close()
         previewTexture?.close()
-        previewTexture = texture
-        previewTextureId = textureId
+        previewTexture = ImageTexture.register(minecraft, PREVIEW_TEXTURE_ID, image)
     }
 
     private fun clearPreviewTexture() {
@@ -511,7 +510,6 @@ private fun renderError(context: ElyGraphics, panelTop: Int) {
         previewSourceKey = null
         previewTexture?.close()
         previewTexture = null
-        previewTextureId = null
     }
 
     // ══════════════════════════════════════════
@@ -609,6 +607,7 @@ private fun drawHologramPlatform(context: ElyGraphics, centerX: Int, centerY: In
     }
 
     companion object {
+        private val PREVIEW_TEXTURE_ID = Identifier.fromNamespaceAndPath("ely4everyone", "preview/auth_skin")
         private val COLOR_TITLE = 0xFFF2FFF8.toInt()
         private val COLOR_SUBTITLE = 0xFF86D9C4.toInt()
         private val COLOR_TEXT = 0xFFF2FFF8.toInt()

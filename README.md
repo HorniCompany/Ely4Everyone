@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://modrinth.com/mod/ely4everyone"><img src="https://img.shields.io/modrinth/dt/ely4everyone?logo=modrinth&label=Modrinth&color=00AF5C" alt="Modrinth"></a>
-  <img src="https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.1.2%20%7C%2026.2%20%7C%2026.3-3d87cb" alt="Minecraft 1.21.11, 26.1.2, 26.2, 26.3">
+  <img src="https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.1.2%20%7C%2026.2%20%7C%2026.3%20%7C%2026.4-3d87cb" alt="Minecraft 1.21.11, 26.1.2, 26.2, 26.3, 26.4">
   <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4" alt="Fabric">
   <a href="https://github.com/HorniCompany/Ely4Everyone/actions/workflows/ci.yml"><img src="https://github.com/HorniCompany/Ely4Everyone/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
@@ -43,6 +43,7 @@
 
    | Minecraft | Файл | Java |
    |---|---|---|
+   | 26.4 | `ely4everyone-mod-…+26.4.jar` | 25 |
    | 26.3 | `ely4everyone-mod-…+26.3.jar` | 25 |
    | 26.2 | `ely4everyone-mod-…+26.2.jar` | 25 |
    | 26.1.2 | `ely4everyone-mod-…+26.1.2.jar` | 25 |

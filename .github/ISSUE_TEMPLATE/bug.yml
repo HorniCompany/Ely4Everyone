@@ -32,6 +32,7 @@ body:
     attributes:
       label: Версия Minecraft / Minecraft version
       options:
+        - "26.4"
         - "26.3"
         - "26.2"
         - "26.1.2"
