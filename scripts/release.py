@@ -11,6 +11,8 @@ Steps, each skipped when already done:
 1. Checks that the working tree is clean and HEAD is pushed to origin/main.
 2. GitHub: if release v<version> is missing, builds every node (tests run too) and creates one
    release with all mod jars. (The Velocity/Paper plugins live in their own repository since 0.3.)
+   If it exists but lacks the jar of a node (a port to a new Minecraft version without a new mod
+   version), builds just those nodes, adds their jars and refreshes the title and notes.
 3. Modrinth: one version per Minecraft version, number <version>+<minecraft>, game versions from
    modrinthGameVersions in the node properties (default: the node's own version). Each jar is
    **downloaded from the GitHub release**, so both places ship byte-identical files.
@@ -277,20 +279,38 @@ def main() -> None:
         sys.exit("HEAD is not origin/main: push first (or check out main)")
 
     # 2. GitHub release.
-    existing = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "tagName"],
-                              cwd=ROOT, capture_output=True, text=True)
-    if existing.returncode == 0:
-        print(f"GitHub: {tag} already exists, skipping")
-    elif args.dry_run:
-        print(f"GitHub: would build and create {tag} at {head[:7]}")
-    else:
-        print("building (tests included)...")
+    def build(build_nodes: list[str]) -> list[Path]:
+        print(f"building {', '.join(build_nodes)} (tests included)...")
         gradlew = "gradlew.bat" if os.name == "nt" else "./gradlew"
-        run(str(ROOT / gradlew), *[f":mod:{node}:build" for node in nodes], "-q", capture=False)
-        jars = [ROOT / "mod" / "versions" / node / "build" / "libs" / jar for node, jar in mod_jars.items()]
+        run(str(ROOT / gradlew), *[f":mod:{node}:build" for node in build_nodes], "-q", capture=False)
+        jars = [ROOT / "mod" / "versions" / node / "build" / "libs" / mod_jars[node] for node in build_nodes]
         missing = [str(jar) for jar in jars if not jar.exists()]
         if missing:
             sys.exit(f"build did not produce: {missing}")
+        return jars
+
+    existing = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "assets"],
+                              cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if existing.returncode == 0:
+        assets = {asset["name"] for asset in json.loads(existing.stdout)["assets"]}
+        new_nodes = [node for node, jar in mod_jars.items() if jar not in assets]
+        if not new_nodes:
+            print(f"GitHub: {tag} already exists, skipping")
+        elif args.dry_run:
+            print(f"GitHub: would build {', '.join(new_nodes)} at {head[:7]} and add "
+                  f"{', '.join(mod_jars[node] for node in new_nodes)} to {tag}, refreshing its notes")
+        else:
+            jars = build(new_nodes)
+            run("gh", "release", "upload", tag, "-R", REPO, *map(str, jars))
+            with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as notes_file:
+                notes_file.write(notes)
+            run("gh", "release", "edit", tag, "-R", REPO, "--title", f"{tag}: {title}", "--notes-file", notes_file.name)
+            os.unlink(notes_file.name)
+            print(f"GitHub: added {', '.join(jar.name for jar in jars)} to https://github.com/{REPO}/releases/tag/{tag}")
+    elif args.dry_run:
+        print(f"GitHub: would build and create {tag} at {head[:7]}")
+    else:
+        jars = build(list(nodes))
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as notes_file:
             notes_file.write(notes)
         run("gh", "release", "create", tag, "-R", REPO, "--target", head, "--title", f"{tag}: {title}",
